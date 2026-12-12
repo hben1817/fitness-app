@@ -10,11 +10,12 @@ const DEFAULT_STATE = () => ({
   version: 1,
   sessions: [], // { id, levelId, date (ISO), unit: "sec"|"reps"|"session", sets: number[], warmup: boolean, note }
   passed: {}, // levelId -> ISO date when passed
+  xpLog: [], // every XP gain: logged sets, skill sessions, quest bonuses (see xp.js)
   settings: {
     reminder: { enabled: false, from: "09:00", to: "21:00", at: "18:00", repeatHours: 2 },
     videos: {}, // levelId -> YouTube URL chosen by the user
   },
-  meta: { lastNotified: null },
+  meta: { lastNotified: null, badges: [], quest: null },
 });
 
 let state = null;
@@ -40,6 +41,7 @@ function merge(base, saved) {
       reminder: { ...base.settings.reminder, ...((saved.settings || {}).reminder || {}) },
       videos: { ...((saved.settings || {}).videos || {}) },
     },
+    xpLog: Array.isArray(saved.xpLog) ? saved.xpLog : [],
     meta: { ...base.meta, ...(saved.meta || {}) },
   };
 }
@@ -158,14 +160,19 @@ export function dayKey(date = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+function activityDates() {
+  const st = get();
+  return [...st.sessions.map((s) => s.date), ...st.xpLog.filter((e) => e.reason !== "quest").map((e) => e.date)];
+}
+
 export function trainedToday() {
   const today = dayKey();
-  return get().sessions.some((s) => dayKey(s.date) === today);
+  return activityDates().some((d) => dayKey(d) === today);
 }
 
 /** Consecutive days with at least one session, ending today or yesterday. */
 export function streak() {
-  const days = new Set(get().sessions.map((s) => dayKey(s.date)));
+  const days = new Set(activityDates().map((d) => dayKey(d)));
   let count = 0;
   const d = new Date();
   if (!days.has(dayKey(d))) d.setDate(d.getDate() - 1);

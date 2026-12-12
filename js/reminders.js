@@ -56,7 +56,7 @@ export async function check() {
   const level = store.currentLevel();
   await show(
     "Time to train",
-    level ? `Level ${level.number}: ${level.name}. Even 10 minutes counts.` : "Keep your handstand sharp today."
+    "Log a few sets to keep your streak alive. Even 10 minutes counts."
   );
   store.get().meta.lastNotified = new Date().toISOString();
   store.save();

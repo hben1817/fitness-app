@@ -2,25 +2,18 @@ import { PATH, LEVELS, WARMUP, levelById } from "./levels.js";
 import * as store from "./store.js";
 import * as reminders from "./reminders.js";
 import { mountFigure } from "./figure.js";
+import * as xp from "./xp.js";
+import * as tracker from "./tracker.js";
+import { esc, fmtDate, fmtTime, toast, beep, download, confirmInline, celebrate } from "./ui.js";
 
 const view = document.getElementById("view");
 let cleanups = [];
-
-const esc = (s) =>
-  String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 function cleanup() {
   cleanups.forEach((fn) => fn());
   cleanups = [];
 }
 
-function fmtDate(iso) {
-  return new Date(iso).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
-}
-function fmtTime(sec) {
-  const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
-  return m ? `${m}:${String(s).padStart(2, "0")}` : `${s}s`;
-}
 function unitOf(level) {
   return level.pass.type === "hold" ? "sec" : level.pass.type === "reps" ? (level.id === "walk" ? "steps" : "reps") : "session";
 }
@@ -35,26 +28,19 @@ function youtubeId(url) {
   return m ? m[1] : null;
 }
 
-function toast(msg) {
-  const t = document.getElementById("toast");
-  t.textContent = msg;
-  t.classList.add("show");
-  clearTimeout(toast._t);
-  toast._t = setTimeout(() => t.classList.remove("show"), 2800);
-}
-
 // ---------- Views ----------
 
-function renderHome() {
+function renderSkills() {
   const current = store.currentLevel();
   const done = LEVELS.filter((l) => store.isPassed(l.id)).length;
   const streak = store.streak();
   const today = store.trainedToday();
 
   view.innerHTML = `
+    <a class="back" href="#/">← Home</a>
     <section class="hero card">
       <div>
-        <p class="eyebrow">Path 1 of your training</p>
+        <p class="eyebrow">Skill path</p>
         <h1>${esc(PATH.name)}</h1>
         <p class="muted">${esc(PATH.description)}</p>
         <div class="stats">
@@ -85,6 +71,7 @@ function renderHome() {
         </li>`;
       }).join("")}
     </ol>
+    <p class="center"><a class="btn ghost" href="#/history">Handstand session history</a></p>
     <p class="muted small center">More paths (planche, front lever) unlock after the handstand.</p>
   `;
 }
@@ -101,7 +88,7 @@ function renderLevel(id) {
   const sessions = store.sessionsFor(level.id).slice().reverse();
 
   view.innerHTML = `
-    <a class="back" href="#/">← All levels</a>
+    <a class="back" href="#/skills">← Handstand path</a>
     <section class="card">
       <p class="eyebrow">Level ${level.number} of ${LEVELS.length}${passed ? " · Passed" : unlocked ? "" : " · Locked"}</p>
       <h1>${esc(level.name)}</h1>
@@ -165,20 +152,6 @@ function renderLevel(id) {
     store.save();
     route();
   });
-}
-
-function beep() {
-  try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.frequency.value = 880;
-    g.gain.value = 0.15;
-    o.connect(g).connect(ctx.destination);
-    o.start();
-    o.stop(ctx.currentTime + 0.25);
-    o.onended = () => ctx.close();
-  } catch {}
-  if (navigator.vibrate) navigator.vibrate(200);
 }
 
 function renderTrain(id) {
@@ -295,12 +268,14 @@ function renderTrain(id) {
     store.addSession({ levelId: level.id, unit: unitOf(level), sets: [...sets], warmup, note: document.getElementById("note").value.trim() });
     const nowPassed = store.evaluatePass(level);
     store.save();
+    const res = xp.logSkillSession(level, sets);
     if (nowPassed && !wasPassed) {
       const next = LEVELS[level.number];
       showPassed(level, next);
+      toast(`Session saved. +${res.gained} Shoulders XP`);
     } else {
-      toast("Session saved. Nice work.");
       location.hash = `#/level/${level.id}`;
+      celebrate(res);
     }
   });
 }
@@ -313,7 +288,7 @@ function showPassed(level, next) {
       <p>You hit the pass mark for <strong>${esc(level.name)}</strong>.</p>
       ${next ? `<p>Unlocked: <strong>Level ${next.number}, ${esc(next.name)}</strong>.</p>
         <p class="muted small">Keep some practice of the earlier levels in your warm-up. They keep you strong for what comes next.</p>
-        <a class="btn primary big" href="#/level/${next.id}">See level ${next.number}</a>` : `<p>You finished the whole Handstand path.</p><a class="btn primary big" href="#/">Back home</a>`}
+        <a class="btn primary big" href="#/level/${next.id}">See level ${next.number}</a>` : `<p>You finished the whole Handstand path.</p><a class="btn primary big" href="#/skills">Back to the path</a>`}
     </section>`;
 }
 
@@ -327,8 +302,9 @@ function renderHistory() {
     cells.push(`<span class="day ${days.has(store.dayKey(d)) ? "on" : ""}" title="${d.toDateString()}"></span>`);
   }
   view.innerHTML = `
+    <a class="back" href="#/skills">← Handstand path</a>
     <section class="card">
-      <h1>History</h1>
+      <h1>Handstand history</h1>
       <div class="stats">
         <div><strong>${store.get().sessions.length}</strong><span>sessions</span></div>
         <div><strong>${store.streak()}</strong><span>day streak</span></div>
@@ -356,16 +332,6 @@ function renderHistory() {
       route();
     })
   );
-}
-
-// Two-tap delete instead of a blocking browser dialog.
-function confirmInline(btn) {
-  if (btn.dataset.armed) return true;
-  btn.dataset.armed = "1";
-  btn.textContent = "Delete?";
-  btn.classList.add("armed");
-  setTimeout(() => { delete btn.dataset.armed; btn.textContent = "✕"; btn.classList.remove("armed"); }, 3000);
-  return false;
 }
 
 function renderSettings() {
@@ -397,7 +363,7 @@ function renderSettings() {
 
     <section class="card">
       <h2>Your data</h2>
-      <p class="muted">Progress is saved in this browser for now. Online saving with an account comes next. Download a backup to be safe.</p>
+      <p class="muted">Your XP, sets and handstand progress are saved in this browser for now. Online saving with an account comes next. Download a backup to be safe.</p>
       <div class="row">
         <button class="btn" id="export">Download backup</button>
         <label class="btn">Restore backup<input type="file" id="import" accept="application/json" hidden></label>
@@ -442,12 +408,12 @@ function renderSettings() {
     download("handstand-training.ics", reminders.calendarFile(), "text/calendar");
   });
   document.getElementById("export").addEventListener("click", () => {
-    download(`handstand-backup-${store.dayKey()}.json`, store.exportJSON(), "application/json");
+    download(`training-backup-${store.dayKey()}.json`, store.exportJSON(), "application/json");
   });
   document.getElementById("import").addEventListener("change", async (e) => {
     const f = e.target.files[0];
     if (!f) return;
-    try { store.importJSON(await f.text()); toast("Backup restored."); route(); }
+    try { store.importJSON(await f.text()); xp.refreshBadges(); toast("Backup restored."); route(); }
     catch (err) { toast(err.message || "Could not read that file."); }
   });
   document.getElementById("reset").addEventListener("click", (e) => {
@@ -463,15 +429,6 @@ function renderSettings() {
   });
 }
 
-function download(name, text, type) {
-  const url = URL.createObjectURL(new Blob([text], { type }));
-  const a = Object.assign(document.createElement("a"), { href: url, download: name });
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
 function renderNotFound() {
   view.innerHTML = `<section class="card"><h1>Page not found</h1><a class="btn" href="#/">Go home</a></section>`;
 }
@@ -482,8 +439,18 @@ function route() {
   cleanup();
   const parts = (location.hash.replace(/^#\/?/, "") || "").split("/");
   const [page, arg] = parts;
-  document.querySelectorAll("nav a").forEach((a) => a.classList.toggle("active", a.dataset.page === (page || "home")));
-  if (!page) renderHome();
+  const tab = { "": "home", group: "home", log: "log", quick: "log", progress: "progress", skills: "skills", level: "skills", train: "skills", history: "skills", settings: "settings" }[page || ""];
+  document.querySelectorAll("nav a").forEach((a) => {
+    const on = a.dataset.page === tab;
+    a.classList.toggle("active", on);
+    if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  });
+  if (!page) tracker.renderHome(view);
+  else if (page === "group") { if (!tracker.renderGroup(view, arg)) renderNotFound(); }
+  else if (page === "log") { if (!tracker.renderLog(view, arg, cleanups)) renderNotFound(); }
+  else if (page === "quick") tracker.renderQuick(view);
+  else if (page === "progress") tracker.renderProgress(view);
+  else if (page === "skills") renderSkills();
   else if (page === "level") renderLevel(arg);
   else if (page === "train") renderTrain(arg);
   else if (page === "history") renderHistory();

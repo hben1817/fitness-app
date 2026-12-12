@@ -1,8 +1,19 @@
-# Handstand Path
+# Rep Quest
 
-A calisthenics training web app with a fixed path: you master one level before the next one unlocks. The first path takes you from wrist prep to walking on your hands.
+A calisthenics training web app. Log your reps and sets, earn XP, level up each muscle group, and follow a fixed skill path from wrist prep to walking on your hands.
 
-## Features (version 1)
+## Rep tracker
+
+- **Six muscle groups:** shoulders, chest, back, arms, core and legs, each with its own bodyweight exercises (`js/exercises.js`).
+- **Fast logging:** pick an exercise, set the reps with + and − or the +5 and +10 chips, tap Add set. Holds (plank, hollow hold, wall sit) have a timer.
+- **XP:** 1 XP per rep, or 1 XP per 2 seconds of a hold, times the exercise multiplier (x1 to x3). +50 XP for a new personal best. Streak bonus of +10% from 3 days in a row and +20% from 7 days.
+- **Levels:** an overall level plus a level for each muscle group.
+- **Daily quest:** 3 sets of the group you trained least in the last 7 days, worth +50 XP.
+- **Badges:** first set, 100 and 1,000 reps, first record, 7 and 30 day streaks, a group at level 5, all groups in a week, first quest, 30 second handstand.
+- **Progress:** XP per day for the week, sets per muscle group, badges.
+- Handstand path sessions also earn XP, counted toward Shoulders.
+
+## Handstand skill path
 
 - **8 levels** with clear pass marks: wrist prep, hollow body, pike push-ups, wall L-hold, chest-to-wall handstand, kick-up and first freestanding hold, 30 second freestanding handstand, handstand walk.
 - **Locking:** a level unlocks only after the previous level is passed.
@@ -37,6 +48,10 @@ Then open http://localhost:8000.
 ```
 index.html            App shell
 css/styles.css        Styles (dark and light)
+js/exercises.js       Muscle groups and exercises with XP multipliers
+js/xp.js              XP, levels, daily quest and badges
+js/tracker.js         Tracker screens: home, muscle group, log a set, progress
+js/ui.js              Shared helpers and the celebration card
 js/levels.js          The handstand path: levels, pass marks, how-to, cues
 js/store.js           Saving and progress rules (localStorage now, Supabase later)
 js/figure.js          Animated stick-figure diagrams

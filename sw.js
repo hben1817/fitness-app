@@ -1,5 +1,5 @@
 // Service worker: makes the app installable and usable offline, and shows notifications.
-const CACHE = "handstand-path-v1";
+const CACHE = "rep-quest-v2";
 const FILES = [
   "./",
   "index.html",
@@ -9,6 +9,10 @@ const FILES = [
   "js/store.js",
   "js/figure.js",
   "js/reminders.js",
+  "js/exercises.js",
+  "js/xp.js",
+  "js/tracker.js",
+  "js/ui.js",
   "manifest.webmanifest",
   "icons/icon.svg",
   "icons/icon-192.png",
