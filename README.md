@@ -11,6 +11,7 @@ A calisthenics training web app. Log your reps and sets, earn XP, level up each 
 - **Daily quest:** 3 sets of the group you trained least in the last 7 days, worth +50 XP.
 - **Badges:** first set, 100 and 1,000 reps, first record, 7 and 30 day streaks, a group at level 5, all groups in a week, first quest, 30 second handstand.
 - **Progress:** XP per day for the week, sets per muscle group, badges.
+- **Animated demos:** every exercise has its own looping anatomy figure (drawn in code, no third-party images), with the working muscles in red. Small on the muscle group screen, large on the log screen.
 - Handstand path sessions also earn XP, counted toward Shoulders.
 
 ## Handstand skill path
@@ -52,6 +53,8 @@ js/exercises.js       Muscle groups and exercises with XP multipliers
 js/xp.js              XP, levels, daily quest and badges
 js/tracker.js         Tracker screens: home, muscle group, log a set, progress
 js/ui.js              Shared helpers and the celebration card
+js/anatomy.js         Anatomy figure: muscles, bones, inverse kinematics, animation
+js/exanim.js          Keyframes for each exercise animation
 js/levels.js          The handstand path: levels, pass marks, how-to, cues
 js/store.js           Saving and progress rules (localStorage now, Supabase later)
 js/figure.js          Animated stick-figure diagrams

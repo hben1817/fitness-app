@@ -446,9 +446,9 @@ function route() {
     if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   });
   if (!page) tracker.renderHome(view);
-  else if (page === "group") { if (!tracker.renderGroup(view, arg)) renderNotFound(); }
+  else if (page === "group") { if (!tracker.renderGroup(view, arg, cleanups)) renderNotFound(); }
   else if (page === "log") { if (!tracker.renderLog(view, arg, cleanups)) renderNotFound(); }
-  else if (page === "quick") tracker.renderQuick(view);
+  else if (page === "quick") tracker.renderQuick(view, cleanups);
   else if (page === "progress") tracker.renderProgress(view);
   else if (page === "skills") renderSkills();
   else if (page === "level") renderLevel(arg);

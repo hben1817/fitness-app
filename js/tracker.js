@@ -4,6 +4,8 @@ import * as store from "./store.js";
 import * as xp from "./xp.js";
 import { GROUPS, groupById, exerciseById } from "./exercises.js";
 import { LEVELS } from "./levels.js";
+import { mountExercise } from "./anatomy.js";
+import { ANIM } from "./exanim.js";
 import { esc, fmtNum, fmtTime, ago, toast, beep, confirmInline, celebrate } from "./ui.js";
 
 const ICON = {
@@ -90,7 +92,17 @@ export function renderHome(view) {
 }
 
 // ---------- Muscle group ----------
-export function renderGroup(view, id) {
+const MUSCLE_NAMES = { lats: "lats", traps: "upper back", lowback: "lower back", abs: "abs", obliques: "obliques", chest: "chest", shoulders: "shoulders", triceps: "triceps", biceps: "biceps", forearms: "forearms", glutes: "glutes", quads: "quads", hamstrings: "hamstrings", calves: "calves" };
+export const workingMuscles = (exId) => (ANIM[exId]?.act || []).map((m) => MUSCLE_NAMES[m] || m);
+
+function mountThumbs(view, cleanups) {
+  view.querySelectorAll("[data-anim]").forEach((box) => {
+    const id = box.dataset.anim;
+    cleanups.push(mountExercise(box, ANIM[id], { aspect: 4 / 3, label: box.dataset.label }));
+  });
+}
+
+export function renderGroup(view, id, cleanups = []) {
   const g = groupById(id);
   if (!g) return false;
   const gl = xp.groupLevel(g.id);
@@ -120,6 +132,7 @@ export function renderGroup(view, id) {
         const info = b ? `Best ${e.type === "hold" ? fmtTime(b) : `${b} reps`} · ${ago(list[list.length - 1].date).toLowerCase()}` : "Not tried yet";
         return `
         <li>
+          <a class="ex-thumb" href="#/log/${e.id}" data-anim="${e.id}" data-label="Animation of ${esc(e.name)}" tabindex="-1" aria-hidden="true"></a>
           <div class="ex-text">
             <span class="ex-name">${esc(e.name)} <span class="mult">x${e.mult} XP</span></span>
             <span class="muted small">${e.type === "hold" ? "Timed hold · " : ""}${esc(info)}</span>
@@ -128,8 +141,9 @@ export function renderGroup(view, id) {
         </li>`;
       }).join("")}
     </ul>
-    <p class="muted small">Harder moves earn more XP. The badge next to each name shows its multiplier.</p>
+    <p class="muted small">Harder moves earn more XP. The badge next to each name shows its multiplier. Red muscles are the ones doing the work.</p>
   `;
+  mountThumbs(view, cleanups);
   return true;
 }
 
@@ -147,6 +161,10 @@ export function renderLog(view, exId, cleanups) {
     <section>
       <h1 class="display">${esc(ex.name)} <span class="mult big">x${ex.mult} XP</span></h1>
       <p class="muted" id="best"></p>
+    </section>
+    <section class="ex-demo">
+      <div class="ex-demo-fig" data-anim="${ex.id}" data-label="Animation of ${esc(ex.name)}, working muscles shown in red"></div>
+      <p class="small"><span class="work-dot" aria-hidden="true"></span> Working muscles: ${esc(workingMuscles(ex.id).join(", "))}</p>
     </section>
     <section class="card counter-card">
       <span class="muted small">${isHold ? "Seconds held" : "Reps in this set"}</span>
@@ -249,13 +267,14 @@ export function renderLog(view, exId, cleanups) {
     cleanups.push(() => cancelAnimationFrame(raf));
   }
 
+  mountThumbs(view, cleanups);
   update();
   drawSets();
   return true;
 }
 
 // ---------- Quick log (the Log tab) ----------
-export function renderQuick(view) {
+export function renderQuick(view, cleanups = []) {
   const recent = [];
   for (const e of xp.sets().slice().reverse()) {
     if (!recent.includes(e.exId)) recent.push(e.exId);
@@ -268,7 +287,7 @@ export function renderQuick(view) {
       <ul class="ex-list">
         ${recent.map((id) => {
           const e = exerciseById(id);
-          return `<li><div class="ex-text"><span class="ex-name">${esc(e.name)}</span><span class="muted small">${esc(groupById(e.group).name)}</span></div><a class="btn primary" href="#/log/${e.id}">Log</a></li>`;
+          return `<li><a class="ex-thumb" href="#/log/${e.id}" data-anim="${e.id}" tabindex="-1" aria-hidden="true"></a><div class="ex-text"><span class="ex-name">${esc(e.name)}</span><span class="muted small">${esc(groupById(e.group).name)}</span></div><a class="btn primary" href="#/log/${e.id}">Log</a></li>`;
         }).join("")}
       </ul>` : `<p class="muted">Pick a muscle group, then an exercise.</p>`}
     <h2>All muscle groups</h2>
@@ -276,6 +295,7 @@ export function renderQuick(view) {
       ${GROUPS.map((g) => `<a class="group-card" href="#/group/${g.id}"><strong>${esc(g.name)}</strong><span class="muted small">${g.exercises.length} exercises</span></a>`).join("")}
     </div>
   `;
+  mountThumbs(view, cleanups);
 }
 
 // ---------- Progress ----------
