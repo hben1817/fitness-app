@@ -69,9 +69,11 @@ export function confirmInline(btn) {
  */
 export function celebrate(res) {
   const lines = [];
+  if (res.extra) lines.push(`<p>${esc(res.extra)}</p>`);
   if (res.levelUp) lines.push(`<p class="cel-big">Level ${res.levelUp}</p><p>You levelled up.</p>`);
   for (const g of res.groupUps || []) lines.push(`<p><strong>${esc(g.name)}</strong> reached level ${g.level}.</p>`);
   if (res.pr) lines.push(`<p>New personal best. <strong>+50 XP</strong> bonus.</p>`);
+  if (res.workout) lines.push(`<p>Workout complete. <strong>+50 XP</strong> bonus.</p>`);
   if (res.quest) lines.push(`<p>Daily quest complete. <strong>+50 XP</strong>.</p>`);
   for (const b of res.badges || []) lines.push(`<p>Badge earned: <strong>${esc(b.name)}</strong></p>`);
   if (!lines.length) return toast(`+${res.gained} XP`);

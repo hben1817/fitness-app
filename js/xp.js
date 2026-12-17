@@ -91,6 +91,48 @@ export function logSkillSession(level, values) {
   return finish(before, { gained: xp, pr: false, quest: false });
 }
 
+// ---------- Weighted sets (routines) ----------
+export const WORKOUT_BONUS = 50;
+const wid = (id) => `w:${id}`;
+
+/** Heaviest set so far for a routine exercise: { kg, reps } or null. */
+export function bestWeighted(exId) {
+  let b = null;
+  for (const e of setsFor(wid(exId))) {
+    if (!b || e.kg > b.kg || (e.kg === b.kg && e.reps > b.reps)) b = { kg: e.kg, reps: e.reps };
+  }
+  return b;
+}
+
+export function previewWeighted(ex, kg, reps) {
+  if (!(reps > 0)) return { base: 0, pr: false, total: 0 };
+  const sides = ex.sides || 1;
+  const base = Math.round((reps * sides * 2 + Math.round((kg * reps * sides) / 10)) * streakMultiplier());
+  const b = bestWeighted(ex.id);
+  const pr = !!b && (kg > b.kg || (kg === b.kg && reps > b.reps));
+  return { base, pr, total: base + (pr ? PR_BONUS : 0) };
+}
+
+/** Log one set of a routine exercise. allowPR: only one record bonus per exercise per workout. */
+export function logWeightedSet(ex, kg, reps, allowPR = true) {
+  const before = snapshot();
+  const p = previewWeighted(ex, kg, reps);
+  const pr = p.pr && allowPR;
+  const xpGain = p.base + (pr ? PR_BONUS : 0);
+  const id = newId();
+  log().push({ id, date: new Date().toISOString(), xp: xpGain, reason: "set", group: ex.group, exId: wid(ex.id), type: "reps", value: reps * (ex.sides || 1), kg, reps, pr });
+  const quest = checkQuest();
+  const res = finish(before, { gained: xpGain + (quest ? QUEST_BONUS : 0), pr, quest });
+  res.entryId = id;
+  return res;
+}
+
+export function logWorkoutBonus() {
+  const before = snapshot();
+  log().push({ id: newId(), date: new Date().toISOString(), xp: WORKOUT_BONUS, reason: "workout", group: null });
+  return finish(before, { gained: WORKOUT_BONUS, pr: false, quest: false, workout: true });
+}
+
 export function deleteEntry(id) {
   const st = store.get();
   st.xpLog = st.xpLog.filter((e) => e.id !== id);

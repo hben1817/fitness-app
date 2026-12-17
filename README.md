@@ -14,6 +14,14 @@ A calisthenics training web app. Log your reps and sets, earn XP, level up each 
 - **Animated demos:** every exercise has its own looping anatomy figure (drawn in code, no third-party images), with the working muscles in red. Small on the muscle group screen, large on the log screen.
 - Handstand path sessions also earn XP, counted toward Shoulders.
 
+## Workouts
+
+- Saved routines in `js/routines.js`. The first one is a 6-exercise dumbbell full body routine: lateral lunge to overhead press, Romanian deadlift, side lunge gorilla row, incline dumbbell press, dumbbell pullover, kneeling core halo. 3 sets each, 2 minutes rest.
+- Log kg and reps for every set and tick it off. The weights and reps from last time are filled in for you.
+- A rest timer starts after each set (+30 s and Skip buttons).
+- XP per set: 2 per rep (both sides count) plus 1 per 10 kg lifted, a +50 bonus for a new record per exercise, and +50 for finishing a workout of 6 or more sets. Sets count toward the muscle group levels.
+- History keeps every finished workout with each set, the time taken and the total kg lifted.
+
 ## Handstand skill path
 
 - **8 levels** with clear pass marks: wrist prep, hollow body, pike push-ups, wall L-hold, chest-to-wall handstand, kick-up and first freestanding hold, 30 second freestanding handstand, handstand walk.
@@ -55,6 +63,8 @@ js/tracker.js         Tracker screens: home, muscle group, log a set, progress
 js/ui.js              Shared helpers and the celebration card
 js/anatomy.js         Anatomy figure: muscles, bones, inverse kinematics, animation
 js/exanim.js          Keyframes for each exercise animation
+js/routines.js        Saved workout routines
+js/workouts.js        Workout screens: routines, active workout, rest timer, history
 js/levels.js          The handstand path: levels, pass marks, how-to, cues
 js/store.js           Saving and progress rules (localStorage now, Supabase later)
 js/figure.js          Animated stick-figure diagrams

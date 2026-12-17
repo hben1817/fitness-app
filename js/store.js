@@ -10,12 +10,13 @@ const DEFAULT_STATE = () => ({
   version: 1,
   sessions: [], // { id, levelId, date (ISO), unit: "sec"|"reps"|"session", sets: number[], warmup: boolean, note }
   passed: {}, // levelId -> ISO date when passed
+  workouts: [], // finished routine workouts: { id, routineId, start, end, sets: { exId: [{ kg, reps }] }, xp, volume }
   xpLog: [], // every XP gain: logged sets, skill sessions, quest bonuses (see xp.js)
   settings: {
     reminder: { enabled: false, from: "09:00", to: "21:00", at: "18:00", repeatHours: 2 },
     videos: {}, // levelId -> YouTube URL chosen by the user
   },
-  meta: { lastNotified: null, badges: [], quest: null },
+  meta: { lastNotified: null, badges: [], quest: null, active: null },
 });
 
 let state = null;
@@ -42,6 +43,7 @@ function merge(base, saved) {
       videos: { ...((saved.settings || {}).videos || {}) },
     },
     xpLog: Array.isArray(saved.xpLog) ? saved.xpLog : [],
+    workouts: Array.isArray(saved.workouts) ? saved.workouts : [],
     meta: { ...base.meta, ...(saved.meta || {}) },
   };
 }

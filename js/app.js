@@ -4,6 +4,7 @@ import * as reminders from "./reminders.js";
 import { mountFigure } from "./figure.js";
 import * as xp from "./xp.js";
 import * as tracker from "./tracker.js";
+import * as workouts from "./workouts.js";
 import { esc, fmtDate, fmtTime, toast, beep, download, confirmInline, celebrate } from "./ui.js";
 
 const view = document.getElementById("view");
@@ -439,7 +440,7 @@ function route() {
   cleanup();
   const parts = (location.hash.replace(/^#\/?/, "") || "").split("/");
   const [page, arg] = parts;
-  const tab = { "": "home", group: "home", log: "log", quick: "log", progress: "progress", skills: "skills", level: "skills", train: "skills", history: "skills", settings: "settings" }[page || ""];
+  const tab = { "": "home", group: "home", log: "log", quick: "log", progress: "progress", workouts: "workouts", workout: "workouts", skills: "skills", level: "skills", train: "skills", history: "skills", settings: "settings" }[page || ""];
   document.querySelectorAll("nav a").forEach((a) => {
     const on = a.dataset.page === tab;
     a.classList.toggle("active", on);
@@ -450,6 +451,8 @@ function route() {
   else if (page === "log") { if (!tracker.renderLog(view, arg, cleanups)) renderNotFound(); }
   else if (page === "quick") tracker.renderQuick(view, cleanups);
   else if (page === "progress") tracker.renderProgress(view);
+  else if (page === "workouts") workouts.renderWorkouts(view);
+  else if (page === "workout") { if (!workouts.renderWorkout(view, arg, cleanups)) renderNotFound(); }
   else if (page === "skills") renderSkills();
   else if (page === "level") renderLevel(arg);
   else if (page === "train") renderTrain(arg);

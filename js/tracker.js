@@ -277,6 +277,7 @@ export function renderLog(view, exId, cleanups) {
 export function renderQuick(view, cleanups = []) {
   const recent = [];
   for (const e of xp.sets().slice().reverse()) {
+    if (!exerciseById(e.exId)) continue; // routine sets live in Workouts
     if (!recent.includes(e.exId)) recent.push(e.exId);
     if (recent.length === 5) break;
   }
