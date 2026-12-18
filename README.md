@@ -21,6 +21,7 @@ A calisthenics training web app. Log your reps and sets, earn XP, level up each 
 - Log kg and reps for every set and tick it off. The weights and reps from last time are filled in for you.
 - A rest timer starts after each set (+30 s and Skip buttons).
 - XP per set: 2 per rep (both sides count) plus 1 per 10 kg lifted, a +50 bonus for a new record per exercise, and +50 for finishing a workout of 6 or more sets. Sets count toward the muscle group levels.
+- **Workout music:** upbeat 128 BPM music made live in the browser (drums, bass and synths generated with the Web Audio API, no audio files, no licence). It starts when you tap Start workout, with an on/off button and volume slider, and stops when you finish.
 - History keeps every finished workout with each set, the time taken and the total kg lifted.
 
 ## Handstand skill path
@@ -66,7 +67,8 @@ js/anatomy.js         Anatomy figure: muscles, bones, inverse kinematics, animat
 js/exanim.js          Keyframes for each exercise animation
 js/routines.js        Saved workout routines
 js/workouts.js        Workout screens: routines, active workout, rest timer, history
-js/media.js           Your own demo clips, stored on the device
+js/media.js           Your own demo clips, stored on the device, and the full screen viewer
+js/music.js           Generated workout music
 js/levels.js          The handstand path: levels, pass marks, how-to, cues
 js/store.js           Saving and progress rules (localStorage now, Supabase later)
 js/figure.js          Animated stick-figure diagrams

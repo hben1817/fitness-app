@@ -116,6 +116,7 @@ export async function openViewer(exId, label = "") {
     <div class="viewer-stage"></div>
     <div class="viewer-bar">
       ${blob && blob.type !== "image/gif" ? `<button class="chip" data-speed>Slow motion</button><button class="chip" data-native>Phone full screen</button>` : ""}
+      ${blob ? `<button class="chip" data-rotate aria-pressed="false">⟳ Rotate</button>` : ""}
       <button class="chip viewer-close" data-close aria-label="Close full screen">✕ Close</button>
     </div>`;
   document.body.appendChild(layer);
@@ -171,6 +172,15 @@ export async function openViewer(exId, label = "") {
       if (video.requestFullscreen) video.requestFullscreen().catch(() => {});
       else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
     } catch {}
+  });
+  const rot = layer.querySelector("[data-rotate]");
+  if (rot) rot.addEventListener("click", () => {
+    const on = !layer.classList.contains("rotated");
+    layer.classList.toggle("rotated", on);
+    rot.setAttribute("aria-pressed", String(on));
+    // fit the turned content to the screen
+    stage.style.setProperty("--rw", `${stage.clientHeight}px`);
+    stage.style.setProperty("--rh", `${stage.clientWidth}px`);
   });
   layer.querySelector("[data-close]").focus();
 }

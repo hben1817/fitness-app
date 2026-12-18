@@ -5,6 +5,7 @@ import * as store from "./store.js";
 import * as xp from "./xp.js";
 import { ROUTINES, routineById, repsText } from "./routines.js";
 import { mountDemo, clipControls } from "./media.js";
+import * as music from "./music.js";
 import { esc, fmtNum, fmtDate, toast, beep, confirmInline, celebrate } from "./ui.js";
 
 const st = () => store.get();
@@ -58,7 +59,7 @@ export function renderWorkouts(view, cleanups = []) {
         <p class="muted small">${esc(r.about)}</p>
         <ol class="routine-list">${r.exercises.map((e, i) => `<li><span class="rl-fig" data-anim="${e.id}" aria-hidden="true"></span><span class="rl-text"><span>${i + 1}. ${esc(e.name)}</span><span class="muted small">${e.sets} × ${esc(repsText(e))}</span></span></li>`).join("")}</ol>
         <p class="small muted">${last ? `Last done ${esc(fmtDate(last.end))} · ${fmtNum(last.volume)} kg lifted` : "Not done yet"}</p>
-        <a class="btn primary big" href="#/workout/${r.id}">${running ? "Resume workout" : "Start workout"}</a>
+        <a class="btn primary big" href="#/workout/${r.id}" data-start>${running ? "Resume workout" : "Start workout"}</a>
       </section>`;
     }).join("")}
     <div class="row-between section-title"><h2>History</h2><span class="muted small">${history.length} workout${history.length === 1 ? "" : "s"}</span></div>
@@ -81,6 +82,7 @@ export function renderWorkouts(view, cleanups = []) {
     }).join("")}</ul>` : `<p class="muted">Finished workouts show here, with every set you logged.</p>`}
   `;
   view.querySelectorAll("[data-anim]").forEach((box) => cleanups.push(mountDemo(box, box.dataset.anim)));
+  view.querySelectorAll("[data-start]").forEach((a) => a.addEventListener("click", () => { if (music.prefs().on) music.start(); }));
 }
 
 // ---------- Active workout ----------
@@ -105,6 +107,10 @@ export function renderWorkout(view, routineId, cleanups) {
       <div><h1 class="display">${esc(routine.name)}</h1><p class="muted small" id="wk-sum"></p></div>
       <div class="wk-clock" aria-label="Workout time"><span id="wk-time">0:00</span></div>
     </section>
+    <div class="music-bar">
+      <button class="chip" id="mu-btn" aria-pressed="false">♪ Music off</button>
+      <label class="mu-vol"><span class="sr">Music volume</span><input type="range" id="mu-vol" min="0" max="100" step="5"></label>
+    </div>
     <div id="wk-list"></div>
     <div class="row wk-actions">
       <button class="btn primary big" id="wk-finish">Finish workout</button>
@@ -119,6 +125,20 @@ export function renderWorkout(view, routineId, cleanups) {
   `;
 
   const list = document.getElementById("wk-list");
+
+  // ----- Music -----
+  const muBtn = document.getElementById("mu-btn"), muVol = document.getElementById("mu-vol");
+  const showMusic = () => {
+    const on = music.isPlaying();
+    muBtn.textContent = on ? "♪ Music on" : "♪ Music off";
+    muBtn.setAttribute("aria-pressed", String(on));
+    muBtn.classList.toggle("on", on);
+  };
+  muVol.value = Math.round(music.prefs().vol * 100);
+  muBtn.addEventListener("click", () => music.toggle());
+  muVol.addEventListener("input", () => music.setVolume(Number(muVol.value) / 100));
+  cleanups.push(music.onChange(showMusic));
+  showMusic();
 
   let figStops = [];
   cleanups.push(() => figStops.forEach((f) => f()));
@@ -196,6 +216,7 @@ export function renderWorkout(view, routineId, cleanups) {
       } else {
         const reps = Number(s.reps), kg = Number(s.kg) || 0;
         if (!(reps > 0)) return toast("Enter the reps first.");
+        if (music.prefs().on && !music.isPlaying()) music.start();
         const res = xp.logWeightedSet(ex, kg, reps, !a.prs.includes(ex.id));
         s.done = true; s.kg = kg; s.reps = reps; s.entryId = res.entryId; s.pr = res.pr;
         if (res.pr) a.prs.push(ex.id);
@@ -243,6 +264,7 @@ export function renderWorkout(view, routineId, cleanups) {
     }
     if (!n) return toast("Tick at least one set first.");
     stopRest();
+    music.stop();
     let gained = 0;
     for (const ex of routine.exercises) for (const s of a.sets[ex.id]) if (s.done && s.entryId) gained += st().xpLog.find((e) => e.id === s.entryId)?.xp || 0;
     const bonus = n >= 6 ? xp.logWorkoutBonus() : null;
@@ -264,6 +286,7 @@ export function renderWorkout(view, routineId, cleanups) {
     for (const ex of routine.exercises) for (const s of a.sets[ex.id]) if (s.entryId) xp.deleteEntry(s.entryId);
     st().meta.active = null;
     store.save();
+    music.stop();
     toast("Workout discarded.");
     location.hash = "#/workouts";
   });

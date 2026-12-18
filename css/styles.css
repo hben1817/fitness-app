@@ -355,3 +355,9 @@ body.resting #toast { bottom: calc(156px + env(safe-area-inset-bottom)); }
 .viewer-bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; padding: 10px 12px 14px; background: #0E1116; }
 .viewer-bar .chip { background: var(--panel); color: var(--text); }
 body.viewing { overflow: hidden; }
+.viewer.rotated .viewer-stage { position: relative; }
+.viewer.rotated .viewer-stage > * { position: absolute; left: 50%; top: 50%; width: var(--rw); height: var(--rh); transform: translate(-50%, -50%) rotate(90deg); }
+.music-bar { display: flex; align-items: center; gap: 10px; margin: 0.25rem 0 0.75rem; }
+.music-bar .chip.on { border-color: var(--accent); color: var(--accent-soft); background: #2A1A0E; }
+.mu-vol { flex: 1; display: flex; }
+.mu-vol input { width: 100%; accent-color: var(--accent); min-height: 44px; }
