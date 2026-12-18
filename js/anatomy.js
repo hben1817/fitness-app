@@ -233,7 +233,8 @@ function frameBox(ex) {
     if (p.type === "incline") { take([p.x, p.y], 4); take([p.x + p.w, p.y], 4); take(add([p.x, p.y], V(p.ang, p.len)), 8); }
   }
   y1 = Math.max(y1, G + 6);
-  return [x0, y0, x1 - x0, y1 - y0];
+  const pad = 8; // muscles bulge past the joints
+  return [x0 - pad, y0 - pad, x1 - x0 + pad * 2, y1 - y0 + pad];
 }
 
 /** Fit a box to an aspect ratio (w/h) around its centre. */

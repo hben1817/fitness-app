@@ -1,5 +1,5 @@
 // Service worker: makes the app installable and usable offline, and shows notifications.
-const CACHE = "rep-quest-v6";
+const CACHE = "rep-quest-v7";
 const FILES = [
   "./",
   "index.html",

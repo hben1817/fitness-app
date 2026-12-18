@@ -61,6 +61,17 @@ export async function removeClip(exId) {
  */
 export function mountDemo(box, exId, opts = {}) {
   let stop = () => {}, url = null, dead = false;
+  const zoom = opts.zoom ?? (box.tagName !== "A" && !box.classList.contains("rl-fig"));
+  if (zoom && !box.dataset.zoomWired) {
+    box.dataset.zoomWired = "1";
+    box.classList.add("zoomable");
+    box.setAttribute("role", "button");
+    box.setAttribute("tabindex", "0");
+    box.setAttribute("aria-label", `${opts.label || "Exercise demo"}. Open full screen`);
+    const go = () => openViewer(box.dataset.anim || exId, opts.label);
+    box.addEventListener("click", go);
+    box.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+  }
   box.classList.remove("has-clip");
   getClip(exId).then((blob) => {
     if (dead) return;
@@ -87,6 +98,81 @@ export function mountDemo(box, exId, opts = {}) {
     }
   });
   return () => { dead = true; stop(); if (url) URL.revokeObjectURL(url); };
+}
+
+// ---------- Full screen viewer ----------
+let closeViewer = null;
+
+/** Show an exercise demo (your clip or the animation) filling the screen. */
+export async function openViewer(exId, label = "") {
+  if (closeViewer) closeViewer();
+  const blob = await getClip(exId);
+  const layer = document.createElement("div");
+  layer.className = "viewer";
+  layer.setAttribute("role", "dialog");
+  layer.setAttribute("aria-modal", "true");
+  layer.setAttribute("aria-label", label || "Exercise demo");
+  layer.innerHTML = `
+    <div class="viewer-stage"></div>
+    <div class="viewer-bar">
+      ${blob && blob.type !== "image/gif" ? `<button class="chip" data-speed>Slow motion</button><button class="chip" data-native>Phone full screen</button>` : ""}
+      <button class="chip viewer-close" data-close aria-label="Close full screen">✕ Close</button>
+    </div>`;
+  document.body.appendChild(layer);
+  document.body.classList.add("viewing");
+  const stage = layer.querySelector(".viewer-stage");
+  let stop = () => {}, url = null, video = null;
+
+  if (blob) {
+    url = URL.createObjectURL(blob);
+    if (blob.type === "image/gif") {
+      const img = document.createElement("img");
+      img.src = url; img.alt = label || "Your demo clip";
+      stage.appendChild(img);
+    } else {
+      video = document.createElement("video");
+      Object.assign(video, { src: url, muted: true, loop: true, autoplay: true, playsInline: true });
+      video.setAttribute("playsinline", ""); video.setAttribute("muted", "");
+      stage.appendChild(video);
+      video.play().catch(() => {});
+    }
+  } else {
+    const box = document.createElement("div");
+    box.className = "viewer-fig";
+    stage.appendChild(box);
+    const aspect = Math.max(0.5, Math.min(2, window.innerWidth / Math.max(1, window.innerHeight - 70)));
+    stop = mountExercise(box, ANIM[exId], { aspect, label });
+  }
+
+  const close = () => {
+    stop();
+    if (url) URL.revokeObjectURL(url);
+    layer.remove();
+    document.body.classList.remove("viewing");
+    document.removeEventListener("keydown", onKey);
+    closeViewer = null;
+  };
+  const onKey = (e) => { if (e.key === "Escape") close(); };
+  document.addEventListener("keydown", onKey);
+  closeViewer = close;
+
+  layer.querySelector("[data-close]").addEventListener("click", close);
+  stage.addEventListener("click", (e) => { if (!video) close(); else if (e.target === stage) close(); });
+  const speed = layer.querySelector("[data-speed]");
+  if (speed) speed.addEventListener("click", () => {
+    const slow = video.playbackRate === 1;
+    video.playbackRate = slow ? 0.5 : 1;
+    speed.textContent = slow ? "Normal speed" : "Slow motion";
+    speed.setAttribute("aria-pressed", String(slow));
+  });
+  const native = layer.querySelector("[data-native]");
+  if (native) native.addEventListener("click", () => {
+    try {
+      if (video.requestFullscreen) video.requestFullscreen().catch(() => {});
+      else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+    } catch {}
+  });
+  layer.querySelector("[data-close]").focus();
 }
 
 /**
