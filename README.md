@@ -12,6 +12,7 @@ A calisthenics training web app. Log your reps and sets, earn XP, level up each 
 - **Badges:** first set, 100 and 1,000 reps, first record, 7 and 30 day streaks, a group at level 5, all groups in a week, first quest, 30 second handstand.
 - **Progress:** XP per day for the week, sets per muscle group, badges.
 - **Animated demos:** every exercise has its own looping anatomy figure (drawn in code, no third-party images), with the working muscles in red. Small on the muscle group screen, large on the log screen.
+- **Your own videos:** on any exercise, "Use my own video" replaces the animation with a video or GIF you pick (up to 100 MB). Clips are stored on that device only (IndexedDB), never uploaded and not in the backup file. "Back to the animation" removes it.
 - Handstand path sessions also earn XP, counted toward Shoulders.
 
 ## Workouts
@@ -65,6 +66,7 @@ js/anatomy.js         Anatomy figure: muscles, bones, inverse kinematics, animat
 js/exanim.js          Keyframes for each exercise animation
 js/routines.js        Saved workout routines
 js/workouts.js        Workout screens: routines, active workout, rest timer, history
+js/media.js           Your own demo clips, stored on the device
 js/levels.js          The handstand path: levels, pass marks, how-to, cues
 js/store.js           Saving and progress rules (localStorage now, Supabase later)
 js/figure.js          Animated stick-figure diagrams

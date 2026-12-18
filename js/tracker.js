@@ -4,7 +4,7 @@ import * as store from "./store.js";
 import * as xp from "./xp.js";
 import { GROUPS, groupById, exerciseById } from "./exercises.js";
 import { LEVELS } from "./levels.js";
-import { mountExercise } from "./anatomy.js";
+import { mountDemo, clipControls } from "./media.js";
 import { ANIM } from "./exanim.js";
 import { esc, fmtNum, fmtTime, ago, toast, beep, confirmInline, celebrate } from "./ui.js";
 
@@ -98,7 +98,7 @@ export const workingMuscles = (exId) => (ANIM[exId]?.act || []).map((m) => MUSCL
 function mountThumbs(view, cleanups) {
   view.querySelectorAll("[data-anim]").forEach((box) => {
     const id = box.dataset.anim;
-    cleanups.push(mountExercise(box, ANIM[id], { aspect: 4 / 3, label: box.dataset.label }));
+    cleanups.push(mountDemo(box, id, { aspect: 4 / 3, label: box.dataset.label }));
   });
 }
 
@@ -165,6 +165,7 @@ export function renderLog(view, exId, cleanups) {
     <section class="ex-demo">
       <div class="ex-demo-fig" data-anim="${ex.id}" data-label="Animation of ${esc(ex.name)}, working muscles shown in red"></div>
       <p class="small"><span class="work-dot" aria-hidden="true"></span> Working muscles: ${esc(workingMuscles(ex.id).join(", "))}</p>
+      <div class="row clip-ctl" id="clip-ctl"></div>
     </section>
     <section class="card counter-card">
       <span class="muted small">${isHold ? "Seconds held" : "Reps in this set"}</span>
@@ -268,6 +269,13 @@ export function renderLog(view, exId, cleanups) {
   }
 
   mountThumbs(view, cleanups);
+  let demoStop = null;
+  const demoBox = view.querySelector(".ex-demo-fig");
+  clipControls(document.getElementById("clip-ctl"), ex.id, ex.name, () => {
+    if (demoStop) demoStop();
+    demoStop = mountDemo(demoBox, ex.id, { label: demoBox.dataset.label });
+    cleanups.push(demoStop);
+  }, toast);
   update();
   drawSets();
   return true;

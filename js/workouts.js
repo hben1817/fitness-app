@@ -4,8 +4,7 @@
 import * as store from "./store.js";
 import * as xp from "./xp.js";
 import { ROUTINES, routineById, repsText } from "./routines.js";
-import { mountExercise } from "./anatomy.js";
-import { ANIM } from "./exanim.js";
+import { mountDemo, clipControls } from "./media.js";
 import { esc, fmtNum, fmtDate, toast, beep, confirmInline, celebrate } from "./ui.js";
 
 const st = () => store.get();
@@ -81,7 +80,7 @@ export function renderWorkouts(view, cleanups = []) {
       </li>`;
     }).join("")}</ul>` : `<p class="muted">Finished workouts show here, with every set you logged.</p>`}
   `;
-  view.querySelectorAll("[data-anim]").forEach((box) => cleanups.push(mountExercise(box, ANIM[box.dataset.anim])));
+  view.querySelectorAll("[data-anim]").forEach((box) => cleanups.push(mountDemo(box, box.dataset.anim)));
 }
 
 // ---------- Active workout ----------
@@ -143,6 +142,7 @@ export function renderWorkout(view, routineId, cleanups) {
             <p class="small muted"><span class="work-dot" aria-hidden="true"></span> ${esc(ex.muscles)}</p>
           </div>
         </div>
+        <div class="row clip-ctl" data-clip="${ex.id}"></div>
         <p class="small">${prev.length ? `Last time: ${prev.map((s) => `${s.kg ? kgText(s.kg) : "BW"} × ${s.reps}`).join(", ")}` : "First time. Pick a weight you can lift with good form."}${b ? ` · Best: ${kgText(b.kg)} × ${b.reps}` : ""}</p>
         <div class="set-head" aria-hidden="true"><span>Set</span><span>kg</span><span>Reps${ex.sides === 2 ? " / side" : ""}</span><span></span></div>
         ${sets.map((s, si) => `
@@ -159,7 +159,11 @@ export function renderWorkout(view, routineId, cleanups) {
       </section>`;
     }).join("");
     const vol = volumeOf(Object.fromEntries(Object.entries(a.sets).map(([k, v]) => [k, v.filter((s) => s.done)])), routine);
-    list.querySelectorAll("[data-anim]").forEach((box) => figStops.push(mountExercise(box, ANIM[box.dataset.anim], { label: box.dataset.label })));
+    list.querySelectorAll("[data-anim]").forEach((box) => figStops.push(mountDemo(box, box.dataset.anim, { label: box.dataset.label })));
+    list.querySelectorAll("[data-clip]").forEach((c) => {
+      const ex = routine.exercises.find((x) => x.id === c.dataset.clip);
+      clipControls(c, ex.id, ex.name, draw, toast);
+    });
     document.getElementById("wk-sum").textContent = `${done} of ${total} sets done · ${fmtNum(vol)} kg lifted`;
   }
 

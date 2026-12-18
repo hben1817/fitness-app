@@ -364,7 +364,7 @@ function renderSettings() {
 
     <section class="card">
       <h2>Your data</h2>
-      <p class="muted">Your XP, sets and handstand progress are saved in this browser for now. Online saving with an account comes next. Download a backup to be safe.</p>
+      <p class="muted">Your XP, sets, workouts and handstand progress are saved in this browser for now. Your own exercise videos stay on this device and are not part of the backup. Online saving with an account comes next. Download a backup to be safe.</p>
       <div class="row">
         <button class="btn" id="export">Download backup</button>
         <label class="btn">Restore backup<input type="file" id="import" accept="application/json" hidden></label>
