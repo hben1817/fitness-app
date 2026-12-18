@@ -108,7 +108,7 @@ function solve(A, B, t) {
     const [mid, end] = ik(root, L[ln[0]], L[ln[1]], target, sign);
     const tipA = A[n].t, tipB = B[n].t;
     let tip = tipA != null && tipB != null ? lerp(tipA, tipB, t) : tipA ?? tipB;
-    z[n] = { root, mid, end, tip };
+    z[n] = { root, mid, end, tip, db: A[n].db || B[n].db };
   }
   return z;
 }
@@ -159,6 +159,12 @@ function arm(l, far, g, act, pulse) {
   part(MUS.fa, m, e, far, g, act, pulse);
   const pal = far ? PAL.far : PAL.near;
   seg(e, add(e, V(tip, L.hand)), 4, 3.2, pal.m, g);
+  if (l.db) {
+    // a dumbbell seen end-on, held in the hand
+    const c = add(e, V(tip, 7));
+    el("circle", { cx: c[0], cy: c[1], r: 9, fill: far ? "#2A303B" : "#38404D", stroke: far ? "#5A6270" : "#9AA3B2", "stroke-width": 2 }, g);
+    el("circle", { cx: c[0], cy: c[1], r: 3, fill: far ? "#5A6270" : "#9AA3B2" }, g);
+  }
 }
 function leg(l, far, g, act, pulse) {
   const o = far ? FAR : [0, 0];
@@ -181,6 +187,13 @@ function drawProps(props, g) {
     } else if (p.type === "table") {
       el("rect", { x: p.x, y: p.y, width: p.w, height: 9, rx: 2, fill: "#5A4636" }, g);
       for (const x of [p.x + 6, p.x + p.w - 12]) el("rect", { x, y: p.y + 9, width: 6, height: G - p.y - 9, fill: "#4A3A2D" }, g);
+    } else if (p.type === "incline") {
+      // adjustable bench: seat, angled back rest, frame
+      el("rect", { x: p.x, y: p.y, width: p.w, height: 8, rx: 3, fill: "#2B323D", stroke: "#3D4654", "stroke-width": 1.5 }, g);
+      const end = add([p.x + 4, p.y + 2], V(p.ang, p.len));
+      el("line", { x1: p.x + 4, y1: p.y + 2, x2: end[0], y2: end[1], stroke: "#2B323D", "stroke-width": 12, "stroke-linecap": "round" }, g);
+      el("line", { x1: p.x + 4, y1: p.y + 2, x2: end[0], y2: end[1], stroke: "#3D4654", "stroke-width": 1.5 }, g);
+      for (const x of [p.x + 8, p.x + p.w - 8]) el("line", { x1: x, y1: p.y + 8, x2: x, y2: G, stroke: "#5A6270", "stroke-width": 4 }, g);
     } else if (p.type === "wall") {
       el("rect", { x: p.x, y: -400, width: p.w, height: G + 400, fill: "#262C36" }, g);
     }
@@ -217,6 +230,7 @@ function frameBox(ex) {
     if (p.type === "bar") { take([p.x1, p.y], 6); take([p.x2, p.y], 6); }
     if (p.type === "table") { take([p.x, p.y], 4); take([p.x + p.w, p.y], 4); }
     if (p.type === "box") { take([p.x, p.y], 4); take([p.x + p.w, p.y], 4); }
+    if (p.type === "incline") { take([p.x, p.y], 4); take([p.x + p.w, p.y], 4); take(add([p.x, p.y], V(p.ang, p.len)), 8); }
   }
   y1 = Math.max(y1, G + 6);
   return [x0, y0, x1 - x0, y1 - y0];

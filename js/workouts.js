@@ -4,6 +4,8 @@
 import * as store from "./store.js";
 import * as xp from "./xp.js";
 import { ROUTINES, routineById, repsText } from "./routines.js";
+import { mountExercise } from "./anatomy.js";
+import { ANIM } from "./exanim.js";
 import { esc, fmtNum, fmtDate, toast, beep, confirmInline, celebrate } from "./ui.js";
 
 const st = () => store.get();
@@ -42,7 +44,7 @@ function startWorkout(routine) {
 }
 
 // ---------- Workouts list ----------
-export function renderWorkouts(view) {
+export function renderWorkouts(view, cleanups = []) {
   const act = active();
   const history = st().workouts.slice().reverse();
   view.innerHTML = `
@@ -55,7 +57,7 @@ export function renderWorkouts(view) {
       <section class="card routine-card">
         <div class="row-between"><h2>${esc(r.name)}</h2><span class="muted small">${r.exercises.length} exercises</span></div>
         <p class="muted small">${esc(r.about)}</p>
-        <ol class="routine-list">${r.exercises.map((e) => `<li><span>${esc(e.name)}</span><span class="muted small">${e.sets} × ${esc(repsText(e))}</span></li>`).join("")}</ol>
+        <ol class="routine-list">${r.exercises.map((e, i) => `<li><span class="rl-fig" data-anim="${e.id}" aria-hidden="true"></span><span class="rl-text"><span>${i + 1}. ${esc(e.name)}</span><span class="muted small">${e.sets} × ${esc(repsText(e))}</span></span></li>`).join("")}</ol>
         <p class="small muted">${last ? `Last done ${esc(fmtDate(last.end))} · ${fmtNum(last.volume)} kg lifted` : "Not done yet"}</p>
         <a class="btn primary big" href="#/workout/${r.id}">${running ? "Resume workout" : "Start workout"}</a>
       </section>`;
@@ -79,6 +81,7 @@ export function renderWorkouts(view) {
       </li>`;
     }).join("")}</ul>` : `<p class="muted">Finished workouts show here, with every set you logged.</p>`}
   `;
+  view.querySelectorAll("[data-anim]").forEach((box) => cleanups.push(mountExercise(box, ANIM[box.dataset.anim])));
 }
 
 // ---------- Active workout ----------
@@ -118,7 +121,11 @@ export function renderWorkout(view, routineId, cleanups) {
 
   const list = document.getElementById("wk-list");
 
+  let figStops = [];
+  cleanups.push(() => figStops.forEach((f) => f()));
   function draw() {
+    figStops.forEach((f) => f());
+    figStops = [];
     const a = active();
     let done = 0, total = 0;
     list.innerHTML = routine.exercises.map((ex, xi) => {
@@ -129,7 +136,13 @@ export function renderWorkout(view, routineId, cleanups) {
       return `
       <section class="card wk-ex ${sets.every((s) => s.done) ? "complete" : ""}">
         <div class="row-between"><h2>${xi + 1}. ${esc(ex.name)}</h2></div>
-        <p class="small muted">${ex.sets} sets × ${esc(repsText(ex))} · rest ${ex.rest / 60} min · ${esc(ex.muscles)}</p>
+        <div class="wk-info">
+          <div class="wk-fig" data-anim="${ex.id}" data-label="Animation of ${esc(ex.name)}, working muscles in red"></div>
+          <div>
+            <p class="small muted">${ex.sets} sets × ${esc(repsText(ex))} · rest ${ex.rest / 60} min</p>
+            <p class="small muted"><span class="work-dot" aria-hidden="true"></span> ${esc(ex.muscles)}</p>
+          </div>
+        </div>
         <p class="small">${prev.length ? `Last time: ${prev.map((s) => `${s.kg ? kgText(s.kg) : "BW"} × ${s.reps}`).join(", ")}` : "First time. Pick a weight you can lift with good form."}${b ? ` · Best: ${kgText(b.kg)} × ${b.reps}` : ""}</p>
         <div class="set-head" aria-hidden="true"><span>Set</span><span>kg</span><span>Reps${ex.sides === 2 ? " / side" : ""}</span><span></span></div>
         ${sets.map((s, si) => `
@@ -146,6 +159,7 @@ export function renderWorkout(view, routineId, cleanups) {
       </section>`;
     }).join("");
     const vol = volumeOf(Object.fromEntries(Object.entries(a.sets).map(([k, v]) => [k, v.filter((s) => s.done)])), routine);
+    list.querySelectorAll("[data-anim]").forEach((box) => figStops.push(mountExercise(box, ANIM[box.dataset.anim], { label: box.dataset.label })));
     document.getElementById("wk-sum").textContent = `${done} of ${total} sets done · ${fmtNum(vol)} kg lifted`;
   }
 

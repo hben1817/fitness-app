@@ -451,7 +451,7 @@ function route() {
   else if (page === "log") { if (!tracker.renderLog(view, arg, cleanups)) renderNotFound(); }
   else if (page === "quick") tracker.renderQuick(view, cleanups);
   else if (page === "progress") tracker.renderProgress(view);
-  else if (page === "workouts") workouts.renderWorkouts(view);
+  else if (page === "workouts") workouts.renderWorkouts(view, cleanups);
   else if (page === "workout") { if (!workouts.renderWorkout(view, arg, cleanups)) renderNotFound(); }
   else if (page === "skills") renderSkills();
   else if (page === "level") renderLevel(arg);

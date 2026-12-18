@@ -43,6 +43,54 @@ const standKey = (dy = 0, armsTo) => k([176, 176 + dy], [178, 114 + dy],
   { ...arms(armsTo ?? [182, 182 + dy], null, -1, 180), ...legs([180, FLAT + Math.min(0, dy)], [183, FLAT - 1 + Math.min(0, dy)], -1, 90) }, 0);
 const squatBottom = k([146, 226], [182, 177], { ...arms([250, 180], [253, 181], -1, 90), ...legs([180, FLAT], [183, FLAT - 1], -1, 90) }, 20);
 
+const db = (to, b = -1, t = 0) => ({ to, b, t, db: true });
+const STAND_LEGS = legs([180, FLAT], [183, FLAT - 1], -1, 90);
+
+const ROUTINE_ANIM = {
+  "lat-lunge-press": (() => {
+    const stand = k([176, 176], [178, 114], { aN: db([196, 112], -1, 0), aF: { to: [182, 182], b: -1, t: 180 }, ...STAND_LEGS }, 0);
+    const lunge = k([150, 222], [176, 166], { aN: db([196, 164], -1, 0), aF: { to: [168, 226], b: -1, t: 180 }, lN: { to: [182, FLAT], b: -1, t: 90 }, lF: { to: [236, FLAT], b: -1, t: 90 } }, 15);
+    const press = k([176, 176], [178, 114], { aN: db([181, 48], -1, 0), aF: { to: [182, 182], b: -1, t: 180 }, ...STAND_LEGS }, 0);
+    return { act: ["quads", "glutes", "shoulders", "triceps"], keys: [stand, lunge, press], seq: [[0, 150], [1, 250], [0, 100], [2, 350]], move: 650 };
+  })(),
+  "rdl": {
+    act: ["hamstrings", "glutes", "lowback", "forearms"], seq: [[0, 250], [1, 200]], move: 900,
+    keys: [
+      k([176, 176], [178, 114], { aN: db([186, 182], -1, 180), aF: db([189, 182], -1, 180), ...STAND_LEGS }, 0),
+      k([146, 186], [205, 167], { aN: db([205, 233], -1, 180), aF: db([208, 233], -1, 180), ...STAND_LEGS }, 80),
+    ],
+  },
+  "gorilla-row": (() => {
+    const L2 = { lN: { to: [222, FLAT], b: -1, t: 90 }, lF: { to: [128, FLAT], b: -1, t: 90 } };
+    const hang = [230, 246], hang2 = [233, 246], row = [212, 196], row2 = [215, 196];
+    const base = k([170, 196], [230, 180], { aN: db(hang, -1, 180), aF: db(hang2, -1, 180), ...L2 }, 85);
+    const rowN = { ...base, aN: db(row, 1, 180) };
+    const rowF = { ...base, aF: db(row2, 1, 180) };
+    return { act: ["lats", "traps", "biceps", "hamstrings"], keys: [base, rowN, rowF], seq: [[0, 100], [1, 250], [0, 100], [2, 250]], move: 550 };
+  })(),
+  "incline-db-press": {
+    act: ["chest", "shoulders", "triceps"], seq: [[0, 200], [1, 250]], move: 850,
+    props: [{ type: "incline", x: 150, y: 228, w: 80, ang: 315, len: 110 }],
+    keys: [
+      k([162, 218], [118, 174], { aN: db([140, 158], 1, 0), aF: db([143, 158], 1, 0), ...legs([238, FLAT], [241, FLAT - 1], -1, 90) }, 320),
+      k([162, 218], [118, 174], { aN: db([122, 108], 1, 0), aF: db([125, 108], 1, 0), ...legs([238, FLAT], [241, FLAT - 1], -1, 90) }, 320),
+    ],
+  },
+  "db-pullover": {
+    act: ["lats", "chest", "serratus", "abs"], seq: [[0, 250], [1, 250]], move: 1100,
+    props: [{ type: "box", x: 80, y: 228, w: 150 }],
+    keys: [
+      k([176, 216], [114, 214], { aN: db([116, 148], -1, 0), aF: db([119, 148], -1, 0), ...legs([252, FLAT], [255, FLAT - 1], -1, 90) }, 270),
+      k([176, 216], [114, 214], { aN: db([50, 226], -1, 265), aF: db([53, 226], -1, 265), ...legs([252, FLAT], [255, FLAT - 1], -1, 90) }, 270),
+    ],
+  },
+  "core-halo": (() => {
+    const kneel = { lN: { to: [124, G - 7], b: -1, t: 262 }, lF: { to: [121, G - 8], b: -1, t: 262 } };
+    const at = (w, b) => k([176, 224], [178, 162], { aN: db(w, b, 0), aF: db([w[0] + 3, w[1]], b, 0), ...kneel }, 0);
+    return { act: ["abs", "obliques", "shoulders"], keys: [at([206, 138], -1), at([184, 110], -1), at([156, 132], 1)], seq: [[0, 80], [1, 0], [2, 80], [1, 0]], move: 520 };
+  })(),
+};
+
 export const ANIM = {
   // ----- Shoulders -----
   "pike-pushup": {
@@ -198,4 +246,7 @@ export const ANIM = {
       k([126, 226], [126, 162], { ...arms([164, 222], [168, 222], -1, 90), ...legs([180, FLAT], [183, FLAT - 1], -1, 90) }, 0),
     ],
   },
+
+  // ----- Dumbbell full body routine (original drawings) -----
+  ...ROUTINE_ANIM,
 };
